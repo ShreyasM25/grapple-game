@@ -17,7 +17,9 @@ public class LevelManager : MonoBehaviour
         // Must update with each added level
         _levels = new List<string>
         {
-            "SampleScene"
+            "Level_1", 
+            "Level_2",
+            "Level_3",
         };
     }
 

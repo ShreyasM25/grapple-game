@@ -9,7 +9,7 @@ public class StartScreenManager : MonoBehaviour
     private Button _startButton;
     private DropdownField _levelDropdown;
 
-    private void Start()
+    void Start()
     {
         _root = GetComponent<UIDocument>().rootVisualElement;
 
@@ -17,7 +17,9 @@ public class StartScreenManager : MonoBehaviour
         _levelDropdown = _root.Q<DropdownField>("LevelSelector");
         _levelDropdown.choices = new List<string>
         {
-            "Level 1"
+            "Level 1", 
+            "Level 2", 
+            "Level 3",
         };
         // Setting the dropdown base value
         _levelDropdown.value = "Level 1";
@@ -34,7 +36,13 @@ public class StartScreenManager : MonoBehaviour
         switch (selectedLevel)
         {
             case "Level 1":
-                SceneManager.LoadScene("SampleScene");
+                SceneManager.LoadScene("Level_1");
+                break;
+            case "Level 2":
+                SceneManager.LoadScene("Level_2");
+                break;
+            case "Level 3":
+                SceneManager.LoadScene("Level_3");
                 break;
         }
     }
