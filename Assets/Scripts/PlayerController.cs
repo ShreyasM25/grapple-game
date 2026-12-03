@@ -18,6 +18,8 @@ public class PlayerController : MonoBehaviour
     private float _horizontalInput;
     
     private bool _grounded;
+    private bool _wasGrounded = true;
+    private float _airTime;
     private Transform _groundCheck;
     [SerializeField] private float groundCastDist = 0.15f;
     [SerializeField] private float gravityMultiplier = 5f;
@@ -34,11 +36,17 @@ public class PlayerController : MonoBehaviour
 
         // Check if player is grounded
         _grounded = Physics2D.Raycast(_groundCheck.position, Vector2.down, groundCastDist, groundLayer);
+
+        // Landing sound (only after a real fall, not a tiny bump)
+        if (_grounded && !_wasGrounded && _airTime > 0.15f) Sfx.Play(Sfx.Land);
+        _airTime = _grounded ? 0f : _airTime + Time.deltaTime;
+        _wasGrounded = _grounded;
         
         // Jump
         if (Input.GetButtonDown("Jump") && _grounded)
         {
             playerRb.velocity = new Vector2(playerRb.velocity.x, jumpHeight);
+            Sfx.Play(Sfx.Jump);
         }
     }
 
