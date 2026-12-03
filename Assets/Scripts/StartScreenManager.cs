@@ -32,6 +32,7 @@ public class StartScreenManager : MonoBehaviour
     // Starts the game on the level the dropdown is currently set on
     private void StartGame()
     {
+        Sfx.Play(Sfx.Click);
         string selectedLevel = _levelDropdown.value;
         switch (selectedLevel)
         {
