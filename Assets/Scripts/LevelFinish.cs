@@ -13,6 +13,7 @@ public class LevelFinish : MonoBehaviour
     {
         if (collision.CompareTag("Player"))
         {
+            Sfx.Play(Sfx.LevelFinish);
             levelManager.NextLevel();
         }
     }

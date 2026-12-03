@@ -13,6 +13,7 @@ public class OOB : MonoBehaviour
     {
         if (collision.CompareTag("Player"))
         {
+            Sfx.Play(Sfx.Death);
             levelManager.ReloadLevel();
         }
     }
