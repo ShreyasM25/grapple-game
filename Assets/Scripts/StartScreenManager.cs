@@ -20,6 +20,9 @@ public class StartScreenManager : MonoBehaviour
             "Level 1", 
             "Level 2", 
             "Level 3",
+            "Level 4",
+            "Level 5",
+            "Level 6",
         };
         // Setting the dropdown base value
         _levelDropdown.value = "Level 1";
@@ -44,6 +47,15 @@ public class StartScreenManager : MonoBehaviour
                 break;
             case "Level 3":
                 SceneManager.LoadScene("Level_3");
+                break;
+            case "Level 4":
+                SceneManager.LoadScene("Level_4");
+                break;
+            case "Level 5":
+                SceneManager.LoadScene("Level_5");
+                break;
+            case "Level 6":
+                SceneManager.LoadScene("Level_6");
                 break;
         }
     }
