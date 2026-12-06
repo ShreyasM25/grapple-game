@@ -10,6 +10,7 @@ public static class Sfx
 {
     public const string Jump = "jump";
     public const string Land = "land";
+    public const string Step = "step";
     public const string Aim = "aim";
     public const string GrappleShot = "grapple_shot";
     public const string GrappleHit = "grapple_hit";
