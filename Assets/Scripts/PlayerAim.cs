@@ -15,7 +15,7 @@ public class PlayerAim : MonoBehaviour
     [SerializeField] private float arrowLength = 4f;
     [SerializeField] private float arrowWidth = 0.25f;
     [SerializeField] private Color arrowColor = new Color(1f, 1f, 1f, 0.85f);
-    [SerializeField] private bool showArrowWhenNotHolding = false;
+    [SerializeField] private bool showArrowWhenNotHolding;
 
     // Normalized direction the grapple should fire in. Always one of 8 directions.
     public Vector2 AimDirection { get; private set; } = Vector2.right;
