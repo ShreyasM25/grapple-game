@@ -23,6 +23,8 @@ public class LevelManager : MonoBehaviour
             "Level_4",
             "Level_5",
             "Level_6",
+            "Level_7",
+            "Level_8",
         };
     }
 

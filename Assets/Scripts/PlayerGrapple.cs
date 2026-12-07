@@ -118,7 +118,7 @@ public class PlayerGrapple : MonoBehaviour
         if (_web) _web.enabled = false;
     }
 
-    private Vector2 Center => _collider ? (Vector2)_collider.bounds.center : (Vector2)transform.position;
+    private Vector2 Center => _collider ? _collider.bounds.center : (Vector2)transform.position;
 
     // ---------- Shooting and missing ----------
 
