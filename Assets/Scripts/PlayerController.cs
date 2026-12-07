@@ -26,6 +26,13 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float groundCastDist = 0.15f;
     [SerializeField] private float gravityMultiplier = 5f;
 
+    // Momentum kept after letting go of a web swing
+    [Tooltip("How fast leftover swing speed fades toward normal running speed in the air (units per second, per second).")]
+    [SerializeField] private float momentumFalloff = 8f;
+    private bool _carryingMomentum;
+    private float _carryX;
+    private float _carryGraceTimer;
+
     void Start()
     { 
         _groundCheck = transform.Find("GroundCheck");
@@ -70,6 +77,31 @@ public class PlayerController : MonoBehaviour
     void FixedUpdate()
     {
         playerRb.AddForce(Physics2D.gravity * (gravityMultiplier - 1f), ForceMode2D.Force);
-        playerRb.velocity = new Vector2(_horizontalInput * speed, playerRb.velocity.y);
+        float targetX = _horizontalInput * speed;
+
+        if (_carryingMomentum)
+        {
+            // Keep the swing's sideways speed, fading toward normal control.
+            // Ends on landing (after a short grace period) or once it has faded.
+            _carryGraceTimer -= Time.fixedDeltaTime;
+            _carryX = Mathf.MoveTowards(_carryX, targetX, momentumFalloff * Time.fixedDeltaTime);
+            if ((_grounded && _carryGraceTimer <= 0f) || Mathf.Approximately(_carryX, targetX))
+                _carryingMomentum = false;
+            playerRb.velocity = new Vector2(_carryX, playerRb.velocity.y);
+        }
+        else
+        {
+            playerRb.velocity = new Vector2(targetX, playerRb.velocity.y);
+        }
+    }
+
+    // Called by PlayerGrapple when Webb lets go of a swing: launch him with the
+    // swing's velocity and keep the sideways part instead of snapping to run speed.
+    public void LaunchWithMomentum(Vector2 velocity)
+    {
+        playerRb.velocity = velocity;
+        _carryX = velocity.x;
+        _carryingMomentum = true;
+        _carryGraceTimer = 0.1f;
     }
 }

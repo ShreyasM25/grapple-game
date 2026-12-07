@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 147507502926515701}
   - component: {fileID: 147507502926515700}
   - component: {fileID: 147507502926515711}
+  - component: {fileID: 147507502926515712}
   m_Layer: 0
   m_Name: GraveRobber
   m_TagString: Player
@@ -110,6 +111,7 @@ MonoBehaviour:
   jumpHeight: 20
   groundCastDist: 0.15
   gravityMultiplier: 5
+  momentumFalloff: 8
 --- !u!114 &147507502926515711
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -129,6 +131,40 @@ MonoBehaviour:
   arrowWidth: 0.25
   arrowColor: {r: 1, g: 1, b: 1, a: 0.85}
   showArrowWhenNotHolding: 0
+--- !u!114 &147507502926515712
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 147507502926515710}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4bf32184e3846f686f54732a7d82181, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerRb: {fileID: 147507502926515701}
+  playerController: {fileID: 147507502926515696}
+  playerAim: {fileID: 147507502926515711}
+  grappleLayer:
+    serializedVersion: 2
+    m_Bits: 64
+  fireKey: 122
+  shootStartSpeed: 20
+  shootAcceleration: 150
+  shootMaxSpeed: 80
+  maxRange: 10
+  returnStartSpeed: 20
+  returnAcceleration: 150
+  returnMaxSpeed: 80
+  pullStartSpeed: 8
+  pullAcceleration: 90
+  pullMaxSpeed: 35
+  maxPullTime: 2
+  swingGravity: 49
+  minSwingLength: 1.5
+  webWidth: 0.12
+  webColor: {r: 0.9, g: 0.9, b: 0.9, a: 0.9}
 --- !u!50 &147507502926515701
 Rigidbody2D:
   serializedVersion: 4

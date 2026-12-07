@@ -3,8 +3,7 @@ using UnityEngine;
 // Aiming for the web-grapple.
 // Arrow keys (or WASD) pick one of 8 directions. Holding C locks Webb in place
 // so the player can line up a shot, and shows an arrow for where the grapple will go.
-// The grapple script should read AimDirection when Z is pressed,
-// and call Sfx.Play(Sfx.GrappleShot) / Sfx.Play(Sfx.GrappleHit).
+// PlayerGrapple reads AimDirection when Z is pressed.
 public class PlayerAim : MonoBehaviour
 {
     [SerializeField] private Rigidbody2D playerRb;
@@ -24,10 +23,23 @@ public class PlayerAim : MonoBehaviour
     // True while C is held and the player is locked in place.
     public bool IsHolding { get; private set; }
 
+    // Set by PlayerGrapple while the web is pulling Webb. Lets go of the C lock
+    // (and ignores C) so the pull can move Webb. Aiming still works.
+    public bool Suspended
+    {
+        get => _suspended;
+        set
+        {
+            _suspended = value;
+            if (value && IsHolding) StopHolding();
+        }
+    }
+
     private int _facing = 1;
     private float _savedGravityScale;
     private LineRenderer _arrow;
     private bool _ready;
+    private bool _suspended;
 
     void Awake()
     {
@@ -57,6 +69,8 @@ public class PlayerAim : MonoBehaviour
     public void HandleInput(bool holdPressed, float horizontal, float vertical)
     {
         Setup();
+
+        if (_suspended) holdPressed = false;
 
         int x = horizontal > 0.1f ? 1 : horizontal < -0.1f ? -1 : 0;
         int y = vertical > 0.1f ? 1 : vertical < -0.1f ? -1 : 0;
