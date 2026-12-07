@@ -17,11 +17,12 @@ public static class Sfx
     public const string LevelFinish = "level_finish";
     public const string Click = "click";
 
-    public static float Volume = 1f;
+    public static float Volume = 0.25f;
 
     private static AudioSource _source;
     private static readonly Dictionary<string, AudioClip> Clips = new Dictionary<string, AudioClip>();
 
+    // ReSharper disable Unity.PerformanceAnalysis
     public static void Play(string name, float volume = 1f)
     {
         AudioClip clip = GetClip(name);
