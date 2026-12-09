@@ -13,10 +13,13 @@ using UnityEngine;
 //    - Shot diagonally upward: Webb swings from the web like a pendulum, along a
 //      circular arc under the anchor point, back and forth. Press Z or Jump to let go;
 //      Webb keeps the speed and direction he had at that moment.
+// 4. If it hits a boost orb (white circle, see BoostOrb), the web pulls Webb into the orb.
+//    When he reaches it his speed is cancelled and he is launched straight up,
+//    much higher than a normal jump. Press Z to let go early.
 [DefaultExecutionOrder(100)] // run after PlayerAim so this frame's aim direction is used
 public class PlayerGrapple : MonoBehaviour
 {
-    private enum State { Ready, Shooting, Returning, Pulling, Swinging, Clinging }
+    private enum State { Ready, Shooting, Returning, Pulling, Swinging, Clinging, OrbPulling }
 
     [SerializeField] private Rigidbody2D playerRb;
     [SerializeField] private PlayerController playerController;
@@ -49,6 +52,10 @@ public class PlayerGrapple : MonoBehaviour
     [Tooltip("If the web sticks closer than this, Webb is pulled in instead of swinging.")]
     [SerializeField] private float minSwingLength = 1.5f;
 
+    [Header("Boost orbs")]
+    [Tooltip("How close to the orb's centre Webb has to get before it launches him.")]
+    [SerializeField] private float orbArriveDistance = 0.3f;
+
     [Header("Web line")]
     [SerializeField] private float webWidth = 0.12f;
     [SerializeField] private Color webColor = new Color(0.9f, 0.9f, 0.9f, 0.9f);
@@ -61,6 +68,8 @@ public class PlayerGrapple : MonoBehaviour
     public bool IsSwinging => _state == State.Swinging;
     // True while Webb is clinging to a wall at the end of a pull.
     public bool IsClinging => _state == State.Clinging;
+    // True while the web is pulling Webb into a boost orb.
+    public bool IsOrbPulling => _state == State.OrbPulling;
 
     private State _state = State.Ready;
     private Vector2 _tip;          // where the end of the web is right now (the anchor once it sticks)
@@ -74,6 +83,7 @@ public class PlayerGrapple : MonoBehaviour
     private float _savedGravityScale;
     private Collider2D _collider;
     private LineRenderer _web;
+    private BoostOrb _orb;         // the boost orb being pulled to, if any
 
     void Awake()
     {
@@ -90,7 +100,7 @@ public class PlayerGrapple : MonoBehaviour
         bool firePressed = Input.GetKeyDown(fireKey);
 
         if (_state == State.Ready && firePressed) Shoot();
-        else if (_state == State.Pulling && firePressed) StopPulling(false);
+        else if ((_state == State.Pulling || _state == State.OrbPulling) && firePressed) StopPulling(false);
         else if (_state == State.Swinging && (firePressed || Input.GetButtonDown("Jump"))) StopSwinging(true);
         else if (_state == State.Clinging && Input.GetButtonDown("Jump")) JumpOffWall();
         else if (_state == State.Clinging && firePressed) StopClinging();
@@ -105,6 +115,7 @@ public class PlayerGrapple : MonoBehaviour
     {
         if (_state == State.Pulling) PullStep(Time.fixedDeltaTime);
         else if (_state == State.Swinging) SwingStep(Time.fixedDeltaTime);
+        else if (_state == State.OrbPulling) OrbPullStep(Time.fixedDeltaTime);
         else if (_state == State.Clinging) playerRb.velocity = Vector2.zero; // stay stuck to the wall
     }
 
@@ -113,7 +124,8 @@ public class PlayerGrapple : MonoBehaviour
 
     void OnDisable()
     {
-        if (_state == State.Pulling || _state == State.Swinging || _state == State.Clinging) GiveBackMovement();
+        if (_state == State.Pulling || _state == State.Swinging || _state == State.Clinging || _state == State.OrbPulling) GiveBackMovement();
+        _orb = null;
         _state = State.Ready;
         if (_web) _web.enabled = false;
     }
@@ -138,6 +150,15 @@ public class PlayerGrapple : MonoBehaviour
 
         // Check the stretch the tip covers this frame so it can't skip through a thin wall
         RaycastHit2D hit = Physics2D.Raycast(_tip, _shootDir, step, grappleLayer);
+
+        // A boost orb counts if the tip reaches it before (or without) hitting a wall
+        BoostOrb orb = BoostOrb.FindHit(_tip, _shootDir, hit ? hit.distance : step, out _);
+        if (orb)
+        {
+            AttachToOrb(orb);
+            return;
+        }
+
         if (hit)
         {
             _tip = hit.point;
@@ -253,8 +274,71 @@ public class PlayerGrapple : MonoBehaviour
     private void StopPulling(bool hitWall)
     {
         _state = State.Ready;
+        _orb = null;
         if (hitWall) playerRb.velocity = Vector2.zero;
         GiveBackMovement();
+    }
+
+    // ---------- Boost orbs ----------
+    // Like a pull, but toward the orb's centre. On arrival Webb's speed is
+    // cancelled and the orb launches him straight up.
+
+    private void AttachToOrb(BoostOrb orb)
+    {
+        Sfx.Play(Sfx.GrappleHit);
+        _orb = orb;
+        _tip = orb.Position;
+        _state = State.OrbPulling;
+        TakeOverMovement();
+
+        Vector2 pullDir = (_tip - Center).normalized;
+        _pullSpeed = Mathf.Max(pullStartSpeed, Vector2.Dot(playerRb.velocity, pullDir));
+        _pullTimer = 0f;
+    }
+
+    private void OrbPullStep(float dt)
+    {
+        if (!_orb || !_orb.isActiveAndEnabled)
+        {
+            StopPulling(false);
+            return;
+        }
+
+        _pullTimer += dt;
+        _tip = _orb.Position;
+        Vector2 toOrb = _tip - Center;
+
+        // Close enough, or would reach it this step: snap onto the orb and launch
+        if (toOrb.magnitude <= Mathf.Max(orbArriveDistance, _pullSpeed * dt))
+        {
+            playerRb.position += toOrb;
+            LaunchFromOrb();
+            return;
+        }
+
+        // Something stopped Webb from getting there
+        if (_pullTimer > maxPullTime)
+        {
+            StopPulling(true);
+            return;
+        }
+
+        _pullSpeed = Mathf.Min(_pullSpeed + pullAcceleration * dt, pullMaxSpeed);
+        playerRb.velocity = toOrb.normalized * _pullSpeed;
+    }
+
+    private void LaunchFromOrb()
+    {
+        BoostOrb orb = _orb;
+        _state = State.Ready;
+        _orb = null;
+        GiveBackMovement();
+
+        // Cancel all speed (including leftover swing momentum), then launch straight up
+        if (playerController) playerController.CancelMomentum();
+        playerRb.velocity = new Vector2(0f, orb.launchSpeed);
+        orb.Used();
+        Sfx.Play(Sfx.Jump);
     }
 
     // ---------- Clinging to the wall after a pull ----------
@@ -350,10 +434,10 @@ public class PlayerGrapple : MonoBehaviour
     // Brushing the floor or a wall at a right angle to the movement does not count.
     private void CheckHitWall(Collision2D collision)
     {
-        if (_state != State.Pulling && _state != State.Swinging) return;
+        if (_state != State.Pulling && _state != State.Swinging && _state != State.OrbPulling) return;
         if ((grappleLayer.value & (1 << collision.gameObject.layer)) == 0) return;
 
-        Vector2 moveDir = _state == State.Pulling
+        Vector2 moveDir = _state == State.Pulling || _state == State.OrbPulling
             ? (_tip - Center).normalized
             : SwingTangent(_swingAngle) * Mathf.Sign(_swingSpeed);
 
@@ -361,7 +445,8 @@ public class PlayerGrapple : MonoBehaviour
         {
             if (Mathf.Abs(Vector2.Dot(collision.GetContact(i).normal, moveDir)) > 0.5f)
             {
-                if (_state == State.Pulling) ReachedWall();
+                if (_state == State.OrbPulling) StopPulling(true);
+                else if (_state == State.Pulling) ReachedWall();
                 else StopSwinging(false);
                 return;
             }

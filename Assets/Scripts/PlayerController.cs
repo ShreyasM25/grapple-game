@@ -95,6 +95,13 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    // Called by PlayerGrapple when a boost orb launches Webb: drop any leftover swing momentum.
+    public void CancelMomentum()
+    {
+        _carryingMomentum = false;
+        _carryX = 0f;
+    }
+
     // Called by PlayerGrapple when Webb lets go of a swing: launch him with the
     // swing's velocity and keep the sideways part instead of snapping to run speed.
     public void LaunchWithMomentum(Vector2 velocity)
