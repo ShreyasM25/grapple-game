@@ -14,21 +14,19 @@ Climb back up through the Cobweb Caves and find your family.
 
 The caves get brighter as Webb climbs. This matches the theme: longing for home, and pushing through hard times until you reach the light.
 
-**Part 1: The Deep (levels 1 to 4)**
+**Part 1: The Deep (levels 1 to 5)**
 Almost no light. Webb learns to run, jump and shoot their web. They find old torn webs on the walls, which means other spiders came this way before.
 
-**Part 2: The Middle Caves (levels 5 to 8)**
-A little light comes through cracks in the rock. Webb has to swing across big gaps and pull up to high ledges. Here and there they find small signs of their family, like a strand of their mom's silk.
+**Part 2: The Middle Caves (levels 6 to 8)**
+A little light comes through cracks in the rock. Webb has to swing across big gaps and pull up to high ledges. They will have to combine what they have learned so far in their journey
 
-**Part 3: The Cave Mouth (levels 9 to 12)**
+**Part 3: The Cave Mouth (levels 9 and 10)**
 The rock glows warm from the sun above. The jumps are the hardest in the game. Webb can hear their family calling from up ahead.
 
 **Ending**
 Webb climbs out into the sunlight and their family is waiting at the top. The last screen is bright and warm, the opposite of the first level.
 
-## Opening (for the start of the game or the trailer)
-
-Four simple panels or text screens:
+## Opening
 
 1. "Webb lived at the top of the Cobweb Caves, where the sun comes in."
 2. "One night, a storm flooded the caves."
