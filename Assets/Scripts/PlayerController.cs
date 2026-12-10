@@ -3,6 +3,10 @@ using UnityEngine.Serialization;
 
 public class PlayerController : MonoBehaviour
 {
+    private static readonly int IsWalkingHash = Animator.StringToHash("IsWalking");
+    private static readonly int IsJumpingHash = Animator.StringToHash("IsJumping");
+    private static readonly int IsFallingHash = Animator.StringToHash("IsFalling");
+
     [FormerlySerializedAs("playerRB")] [SerializeField]
     private Rigidbody2D playerRb;
 
@@ -10,13 +14,16 @@ public class PlayerController : MonoBehaviour
     private LayerMask groundLayer;
 
     [SerializeField]
+    private Transform visualRoot;
+    
+    [SerializeField]
     private Animator playerAnimator;
 
     [SerializeField] public float speed = 10f;
     [SerializeField] public float jumpHeight = 20f;
 
     private float _horizontalInput;
-    
+
     private bool _grounded;
     private bool _wasGrounded = true;
     private float _airTime;
@@ -33,8 +40,16 @@ public class PlayerController : MonoBehaviour
     private float _carryX;
     private float _carryGraceTimer;
 
+    private bool _hasAnimatorOverride;
+
+    void Awake()
+    {
+        if (!playerRb) playerRb = GetComponent<Rigidbody2D>();
+        if (!playerAnimator) playerAnimator = GetComponentInChildren<Animator>();
+    }
+
     void Start()
-    { 
+    {
         _groundCheck = transform.Find("GroundCheck");
     }
 
@@ -42,9 +57,26 @@ public class PlayerController : MonoBehaviour
     {
         // Get horizontal input
         _horizontalInput = Input.GetAxisRaw("Horizontal");
-
+    
+        // Making player turn left/right depending on direction pressed
+        if (visualRoot != null)
+        {
+            if (_horizontalInput > 0.01f)
+            {
+                Vector3 scale = visualRoot.localScale;
+                scale.x = Mathf.Abs(scale.x);
+                visualRoot.localScale = scale;
+            }
+            else if (_horizontalInput < -0.01f)
+            {
+                Vector3 scale = visualRoot.localScale;
+                scale.x = -Mathf.Abs(scale.x);
+                visualRoot.localScale = scale;
+            }
+        }
+        
         // Check if player is grounded
-        _grounded = Physics2D.Raycast(_groundCheck.position, Vector2.down, groundCastDist, groundLayer);
+        _grounded = _groundCheck && Physics2D.Raycast(_groundCheck.position, Vector2.down, groundCastDist, groundLayer);
 
         // Landing sound (only after a real fall, not a tiny bump)
         if (_grounded && !_wasGrounded && _airTime > 0.15f) Sfx.Play(Sfx.Land);
@@ -65,13 +97,59 @@ public class PlayerController : MonoBehaviour
         {
             _stepTimer = 0f;
         }
-        
+
         // Jump
         if (Input.GetButtonDown("Jump") && _grounded)
         {
             playerRb.velocity = new Vector2(playerRb.velocity.x, jumpHeight);
             Sfx.Play(Sfx.Jump);
         }
+
+        if (!_hasAnimatorOverride)
+        {
+            UpdateAnimatorFromPhysics();
+        }
+    }
+
+    void OnEnable()
+    {
+        // Re-evaluate immediately when re-enabled after a grapple/aim lock
+        if (!_hasAnimatorOverride)
+        {
+            UpdateAnimatorFromPhysics();
+        }
+    }
+
+    private void UpdateAnimatorFromPhysics()
+    {
+        if (!playerAnimator || !playerRb) return;
+
+        bool isMovingHorizontally = Mathf.Abs(playerRb.velocity.x) > 0.1f || (_grounded && Mathf.Abs(_horizontalInput) > 0.01f);
+        bool isWalking = _grounded && isMovingHorizontally;
+        bool isJumping = !_grounded && playerRb.velocity.y > 0.1f;
+        bool isFalling = !_grounded && playerRb.velocity.y < -0.1f;
+
+        ApplyAnimatorBools(isWalking, isJumping, isFalling);
+    }
+
+    public void SetAnimatorOverride(bool isWalking, bool isJumping, bool isFalling)
+    {
+        _hasAnimatorOverride = true;
+        ApplyAnimatorBools(isWalking, isJumping, isFalling);
+    }
+
+    public void ClearAnimatorOverride()
+    {
+        _hasAnimatorOverride = false;
+        UpdateAnimatorFromPhysics();
+    }
+
+    private void ApplyAnimatorBools(bool isWalking, bool isJumping, bool isFalling)
+    {
+        if (!playerAnimator) return;
+        playerAnimator.SetBool(IsWalkingHash, isWalking);
+        playerAnimator.SetBool(IsJumpingHash, isJumping);
+        playerAnimator.SetBool(IsFallingHash, isFalling);
     }
 
     void FixedUpdate()
